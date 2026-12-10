@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>陈大师 · 赛博算命馆</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <style>
+        body {
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: radial-gradient(circle at top, #1f1b24 0%, #0d0c10 70%);
+            color: #f3efe6;
+        }
+        .gold-border { border-color: rgba(212, 175, 55, 0.28); }
+        .gold-text { color: #e5c158; }
+        .chat-scroll::-webkit-scrollbar { width: 6px; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.3); border-radius: 999px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- 顶部导航栏 -->
+<header class="border-b gold-border bg-black/40 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-lg font-bold gold-text">
+                卦
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-bold gold-text tracking-wide">陈玉楼 · 算命馆</h1>
+                <p class="text-xs text-stone-400">流式出字 · 自动出声 · 历史记忆</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex items-center gap-1.5 bg-stone-900/80 border gold-border rounded-lg px-2.5 py-1.5">
+                <span class="text-stone-400">会话</span>
+                <select id="threadSelect" class="bg-stone-900 text-amber-200 max-w-[140px] focus:outline-none">
+                    <option value="default_user">default_user</option>
+                </select>
+            </div>
+
+            <button id="newThreadBtn" type="button"
+                    class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 hover:bg-amber-500/30 font-semibold transition">
+                + 新建聊天
+            </button>
+
+            <label class="flex items-center gap-1.5 bg-stone-900/80 border gold-border rounded-lg px-2.5 py-1.5">
+                <span class="text-stone-400">音色</span>
+                <select id="voiceSelect" class="bg-stone-900 text-amber-200 focus:outline-none">
+                    <option value="sambert-zhiting-v1">知婷 · 电台女声</option>
+                    <option value="sambert-zhixiang-v1">知祥 · 磁性男声</option>
+                    <option value="sambert-zhida-v1">知达 · 标准男声</option>
+                    <option value="sambert-zhiqi-v1">知琪 · 温柔女声</option>
+                </select>
+            </label>
+
+            <button id="toggleSettingsBtn" type="button" class="px-2.5 py-1.5 rounded-lg border gold-border text-stone-300 hover:text-amber-300 hover:bg-stone-800/60 transition">
+                接口设置
+            </button>
+        </div>
+    </div>
+
+    <div id="settingsBar" class="hidden border-t gold-border bg-stone-950/90 px-4 py-2.5">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-stone-400">后端地址前缀（挂载到 FastAPI 同源访问时请留空）：</span>
+            <input id="apiBaseInput" type="text" placeholder="留空使用当前域名，或填写你的后端地址"
+                   class="flex-1 min-w-[220px] bg-stone-900 border gold-border rounded px-2.5 py-1 text-stone-200 focus:outline-none focus:border-amber-400">
+            <button id="saveApiBaseBtn" type="button" class="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-black font-semibold">保存</button>
+        </div>
+    </div>
+</header>
+
+<!-- 单一聊天框 -->
+<main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 flex flex-col">
+    <section class="flex-1 flex flex-col bg-stone-900/60 border gold-border rounded-2xl overflow-hidden shadow-2xl min-h-[560px] max-h-[82vh]">
+
+        <div id="chatBox" class="flex-1 p-4 sm:p-5 overflow-y-auto chat-scroll space-y-4"></div>
+
+        <div class="px-4 py-2 border-t gold-border bg-stone-950/40 flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-stone-500">试一试：</span>
+            <button type="button" class="quick-ask px-2.5 py-1 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 transition">帮我摇一卦问前程</button>
+            <button type="button" class="quick-ask px-2.5 py-1 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 transition">查一下属鼠今年运势</button>
+            <button type="button" class="quick-ask px-2.5 py-1 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 transition">最近心情好焦虑，帮我看看情绪</button>
+        </div>
+
+        <form id="chatForm" class="p-3 sm:p-4 border-t gold-border bg-stone-950/85 flex gap-2">
+            <input id="chatInput" type="text" required placeholder="输入想问之事、心情感受，或直接粘贴 https:// 网页链接..."
+                   class="flex-1 bg-stone-900 border gold-border rounded-xl px-4 py-2.5 text-sm text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-400">
+            <button id="micBtn" type="button"
+        class="px-3.5 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border gold-border text-amber-300 text-sm font-medium transition shrink-0">
+                    🎤 说话
+            </button>
+            
+                   <button id="sendBtn" type="submit"
+                    class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm transition shrink-0 disabled:opacity-50">
+                发送
+            </button>
+        </form>
+    </section>
+</main>
+
+<audio id="globalAudio" class="hidden"></audio>
+
+<script>
+
+
+    const chatBox = document.getElementById('chatBox');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const threadSelect = document.getElementById('threadSelect');
+    const newThreadBtn = document.getElementById('newThreadBtn');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const globalAudio = document.getElementById('globalAudio');
+    const settingsBar = document.getElementById('settingsBar');
+    const apiBaseInput = document.getElementById('apiBaseInput');
+
+    let currentAudioUrl = null;
+    let currentThreadId = 'default_user';
+
+    const micBtn = document.getElementById('micBtn');
+    let isRecording = false;
+    let audioCtx = null;
+    let mediaStream = null;
+    let scriptProcessor = null;
+    let audioChunks = [];
+
+    // 将浏览器录到的 Float32 PCM 重采样为 16kHz 单声道 16-bit WAV
+    function encodeWav16k(chunks, inputSampleRate) {
+        const totalLen = chunks.reduce((acc, arr) => acc + arr.length, 0);
+        const merged = new Float32Array(totalLen);
+        let offset = 0;
+        for (const chunk of chunks) {
+            merged.set(chunk, offset);
+            offset += chunk.length;
+        }
+
+        const targetRate = 16000;
+        const ratio = inputSampleRate / targetRate;
+        const outLen = Math.floor(merged.length / ratio);
+        const resampled = new Float32Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+            const idx = i * ratio;
+            const i0 = Math.floor(idx);
+            const i1 = Math.min(i0 + 1, merged.length - 1);
+            const frac = idx - i0;
+            resampled[i] = merged[i0] * (1 - frac) + merged[i1] * frac;
+        }
+
+        const buffer = new ArrayBuffer(44 + outLen * 2);
+        const view = new DataView(buffer);
+        const writeStr = (pos, str) => {
+            for (let i = 0; i < str.length; i++) view.setUint8(pos + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + outLen * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);           // PCM
+        view.setUint16(22, 1, true);           // 单声道
+        view.setUint32(24, targetRate, true);  // 16000 Hz
+        view.setUint32(28, targetRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);          // 16-bit
+        writeStr(36, 'data');
+        view.setUint32(40, outLen * 2, true);
+
+        let dataOffset = 44;
+        for (let i = 0; i < outLen; i++) {
+            const s = Math.max(-1, Math.min(1, resampled[i]));
+            view.setInt16(dataOffset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            dataOffset += 2;
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    micBtn.addEventListener('click', async () => {
+        if (!isRecording) {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaStreamSource(mediaStream);
+                scriptProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+                audioChunks = [];
+
+                scriptProcessor.onaudioprocess = (e) => {
+                    audioChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+                };
+
+                source.connect(scriptProcessor);
+                scriptProcessor.connect(audioCtx.destination);
+                isRecording = true;
+                micBtn.textContent = '⏹ 停止';
+                micBtn.classList.add('bg-rose-600/30', 'text-rose-300');
+            } catch (err) {
+                alert('无法打开麦克风，请检查浏览器权限：' + err.message);
+            }
+        } else {
+            isRecording = false;
+            micBtn.disabled = true;
+            micBtn.textContent = '识别中...';
+            micBtn.classList.remove('bg-rose-600/30', 'text-rose-300');
+
+            const sampleRate = audioCtx.sampleRate;
+            scriptProcessor.disconnect();
+            mediaStream.getTracks().forEach(t => t.stop());
+            await audioCtx.close();
+
+            try {
+                const wavBlob = encodeWav16k(audioChunks, sampleRate);
+                const formData = new FormData();
+                formData.append('file', wavBlob, 'voice.wav');
+
+                const res = await fetch(`${getApiBase()}/stt`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+
+                if (data.text) {
+                    chatInput.value = (chatInput.value ? chatInput.value + ' ' : '') + data.text;
+                    chatInput.focus();
+                }
+            } catch (err) {
+                alert('语音转文字失败：' + err.message);
+            } finally {
+                micBtn.disabled = false;
+                micBtn.textContent = '🎤 说话';
+            }
+        }
+    });
+
+    try {
+        apiBaseInput.value = localStorage.getItem('master_api_base') || '';
+    } catch (_) {}
+
+    function getApiBase() {
+        return apiBaseInput.value.trim().replace(/\/+$/, '');
+    }
+
+    document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+        settingsBar.classList.toggle('hidden');
+    });
+
+    document.getElementById('saveApiBaseBtn').addEventListener('click', () => {
+        try { localStorage.setItem('master_api_base', getApiBase()); } catch (_) {}
+        settingsBar.classList.add('hidden');
+        loadThreadList();
+    });
+
+    function detectIntent(text) {
+        const urlMatch = text.match(/https?:\/\/[^\s]+/i);
+        if (urlMatch) return { type: 'url', url: urlMatch[0] };
+        const emotionRegex = /(情绪|心情|焦虑|难过|开心|烦躁|郁闷|委屈|压力大|失眠|崩溃|好累|难受|沮丧|生气|迷茫|心理)/;
+        if (emotionRegex.test(text)) return { type: 'emotion' };
+        return { type: 'chat' };
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function showWelcomeBubble() {
+        chatBox.innerHTML = '';
+        appendMasterBubble(
+            '老夫陈玉楼，施主但说无妨——无论是问卦测算、倾诉心境情绪，还是发来网页链接让老夫收录典籍，老夫皆可自行分辨，先流式落字、再开言相告。',
+            '陈大师'
+        );
+    }
+
+    function appendUserBubble(text) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-start justify-end gap-3';
+        wrap.innerHTML = `
+            <div class="bg-amber-500/20 border border-amber-400/40 rounded-2xl rounded-tr-sm px-4 py-2.5 max-w-[80%]">
+                <p class="text-sm text-amber-50 whitespace-pre-wrap break-all">${escapeHtml(text)}</p>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-stone-700 flex items-center justify-center shrink-0 text-xs font-bold text-stone-200">我</div>
+        `;
+        chatBox.appendChild(wrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function appendMasterBubble(text, tagText) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-start gap-3';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 gold-text font-bold';
+        avatar.textContent = '陈';
+
+        const card = document.createElement('div');
+        card.className = 'bg-stone-800/90 border gold-border rounded-2xl rounded-tl-sm px-4 py-3 max-w-[85%] space-y-1.5';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-3 text-[11px]';
+        const tag = document.createElement('span');
+        tag.className = 'text-amber-400/85 font-medium';
+        tag.textContent = tagText;
+        const voiceStatus = document.createElement('span');
+        voiceStatus.className = 'text-stone-400';
+
+        header.appendChild(tag);
+        header.appendChild(voiceStatus);
+
+        const p = document.createElement('p');
+        p.className = 'text-sm leading-relaxed text-stone-100 whitespace-pre-wrap';
+        p.textContent = text;
+
+        card.appendChild(header);
+        card.appendChild(p);
+        wrap.appendChild(avatar);
+        wrap.appendChild(card);
+        chatBox.appendChild(wrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        return { p, tag, voiceStatus };
+    }
+
+    async function autoPlayVoice(text, statusEl) {
+        if (!text || !text.trim()) return;
+        statusEl.textContent = '正在唤起语音...';
+        try {
+            const res = await fetch(`${getApiBase()}/tts`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, voice: voiceSelect.value })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const blob = await res.blob();
+            if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+            currentAudioUrl = URL.createObjectURL(blob);
+
+            globalAudio.pause();
+            globalAudio.src = currentAudioUrl;
+            statusEl.textContent = '播报中';
+            statusEl.className = 'text-emerald-400';
+
+            globalAudio.onended = () => {
+                statusEl.textContent = '已播报';
+                statusEl.className = 'text-stone-500';
+            };
+            await globalAudio.play();
+        } catch (err) {
+            statusEl.textContent = `语音未播放(${err.message})`;
+            statusEl.className = 'text-rose-400';
+        }
+    }
+
+    // 读取 SSE 流式文本并实时刷新气泡
+    async function streamChatReply(message) {
+        const res = await fetch(`${getApiBase()}/chat_stream`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, session_id: currentThreadId })
+        });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+        const { p, tag, voiceStatus } = appendMasterBubble('', '陈大师 · 推演中...');
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let fullText = '';
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const events = buffer.split('\n\n');
+            buffer = events.pop() || '';
+            for (const evt of events) {
+                const line = evt.split('\n').find(l => l.startsWith('data:'));
+                if (!line) continue;
+                const payload = JSON.parse(line.slice(5).trim());
+                if (payload.error) throw new Error(payload.error);
+                if (payload.chunk) {
+                    fullText += payload.chunk;
+                    p.textContent = fullText;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
+            }
+        }
+
+        tag.textContent = '陈大师 · 问卦回复';
+        return { fullText, voiceStatus };
+    }
+
+    async function loadThreadList(selectTid) {
+        try {
+            const res = await fetch(`${getApiBase()}/threads`);
+            if (!res.ok) return;
+            const data = await res.json();
+            const list = Array.isArray(data.threads) ? data.threads : [];
+
+            const target = selectTid || currentThreadId;
+            if (!list.includes(target)) list.unshift(target);
+
+            threadSelect.innerHTML = '';
+            list.forEach(tid => {
+                const opt = document.createElement('option');
+                opt.value = tid;
+                opt.textContent = tid;
+                if (tid === target) opt.selected = true;
+                threadSelect.appendChild(opt);
+            });
+            currentThreadId = target;
+        } catch (_) {}
+    }
+
+    async function loadThreadMessages(tid) {
+        currentThreadId = tid;
+        globalAudio.pause();
+        try {
+            const res = await fetch(`${getApiBase()}/threads/${encodeURIComponent(tid)}/messages`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const msgs = Array.isArray(data.messages) ? data.messages : [];
+            if (msgs.length === 0) {
+                showWelcomeBubble();
+                return;
+            }
+            chatBox.innerHTML = '';
+            msgs.forEach(m => {
+                if (m.role === 'user') {
+                    appendUserBubble(m.content);
+                } else {
+                    appendMasterBubble(m.content, '陈大师 · 历史记录');
+                }
+            });
+        } catch (_) {
+            showWelcomeBubble();
+        }
+    }
+
+    threadSelect.addEventListener('change', () => {
+        loadThreadMessages(threadSelect.value);
+    });
+
+    newThreadBtn.addEventListener('click', () => {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const newTid = `chat_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+
+        const opt = document.createElement('option');
+        opt.value = newTid;
+        opt.textContent = newTid;
+        opt.selected = true;
+        threadSelect.prepend(opt);
+        currentThreadId = newTid;
+        globalAudio.pause();
+        showWelcomeBubble();
+        chatInput.focus();
+    });
+
+    document.querySelectorAll('.quick-ask').forEach(btn => {
+        btn.addEventListener('click', () => {
+            chatInput.value = btn.textContent;
+            chatForm.requestSubmit();
+        });
+    });
+
+    chatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inputVal = chatInput.value.trim();
+        if (!inputVal) return;
+
+        const intent = detectIntent(inputVal);
+        chatInput.value = '';
+        appendUserBubble(inputVal);
+        sendBtn.disabled = true;
+        sendBtn.textContent = '推演中...';
+
+        try {
+            if (intent.type === 'url') {
+                const res = await fetch(`${getApiBase()}/add_url?URL=${encodeURIComponent(intent.url)}`, {
+                    method: 'POST'
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || '写入失败');
+                const replyText = `老夫已将此网页典籍收录入本地知识库：${data.ok || '添加成功'}`;
+                const { voiceStatus } = appendMasterBubble(replyText, '陈大师 · 典籍入库');
+                autoPlayVoice(replyText, voiceStatus);
+
+            } else if (intent.type === 'emotion') {
+                const res = await fetch(`${getApiBase()}/analyze_emotion`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: inputVal })
+                });
+                const data = await res.json();
+                if (data.code !== 200) throw new Error(data.error || '分析失败');
+                const { voiceStatus } = appendMasterBubble(data.emotion, '陈大师 · 情绪卜算');
+                autoPlayVoice(data.emotion, voiceStatus);
+
+            } else {
+                // 走流式接口：实时逐字输出，说完立刻自动出声
+                const { fullText, voiceStatus } = await streamChatReply(inputVal);
+                autoPlayVoice(fullText, voiceStatus);
+                loadThreadList(currentThreadId);
+            }
+        } catch (err) {
+            appendMasterBubble(`请求失败：${err.message}（请确认 FastAPI 服务已启动）`, '系统提示');
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.textContent = '发送';
+        }
+    });
+
+    showWelcomeBubble();
+    loadThreadList().then(() => loadThreadMessages(threadSelect.value));
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# 密钥与环境
+.env
+.venv/
+__pycache__/
+*.pyc
+
+# IDE 与本地工具配置
+.idea/
+.opencode/
+.vc
+
+# 本地数据库与运行缓存（建议在 README 说明运行后自动生成）
+agent_memory.db
+local_qdrand/
+audio_cache/
+*.mp3
